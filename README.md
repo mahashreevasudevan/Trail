@@ -1,4 +1,4 @@
-# Problem 1: What do we refund?
+## Problem 1: What do we refund?
 
 A cancellation refund calculator for the support team. A deterministic Python engine works out supplier charges, the PYT fee, the cash refund and the credit note. A small web UI sits on top of it.
 
@@ -26,3 +26,6 @@ Python 3.9 or newer. No third-party packages. Run every command from this folder
 
 ## Reading the results
 `ready` means the number can be processed. `needs_review` means a person must clear a reason first (genuine circumstances, an unresolved customer balance, or a day-boundary case). `duplicate` marks a repeat request. `refund_if_cash` and `credit_note_if_chosen` are the two options to offer the customer.
+
+## Problem 2:
+ Refer the Problem 2.pdf
