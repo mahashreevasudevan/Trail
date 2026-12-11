@@ -4,10 +4,13 @@ A cancellation refund calculator for the support team. A deterministic Python en
 
 ## Run it
 ```
-python3 server.py            # then open http://localhost:8000
-python3 run_all.py           # rebuilds results.csv and results.json for all 21 requests
-python3 -m unittest discover -s tests    # 53 tests
-python3 sensitivity.py       # rebuilds ASSUMPTIONS.md
+python3 run_all.py
+
+python3 -m unittest discover -s tests
+
+python3 sensitivity.py
+
+python3 server.py #then open http://localhost:8000
 ```
 Python 3.9 or newer. No third-party packages. Run every command from this folder, since paths are relative to it.
 
