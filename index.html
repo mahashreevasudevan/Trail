@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PYT Refund Calculator</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#ddd;--acc:#0b6b5c;--warn:#fff4d6;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--line:#333;--acc:#5fd0bb;--warn:#3a3217;--bad:#ff8a80}}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg);display:flex;height:100vh}
+#l{width:300px;border-right:1px solid var(--line);overflow:auto}#m{flex:1;overflow:auto;padding:20px}
+.i{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}.i:hover,.i.on{background:var(--warn)}.mut{color:var(--mut);font-size:12px}
+table{border-collapse:collapse;width:100%;margin:12px 0}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}
+.big{font-size:26px;font-weight:600;color:var(--acc)}.f{background:var(--warn);padding:8px 12px;margin:6px 0;border-radius:6px}.bad{color:var(--bad)}
+@media(max-width:700px){body{flex-direction:column;height:auto}#l{width:auto;max-height:180px;border-right:0}table{font-size:12px}}
+input,select,button{font:inherit;padding:5px;margin:2px}details{margin-top:24px}
+</style></head><body><div id="l"></div><div id="m"><h2>PYT cancellation refunds</h2><p class="mut">Pick a request on the left, or run a new case below.</p>
+<details open><summary>New case</summary><select id="b" onchange="comps()"></select> <input id="t" type="datetime-local"> (IST) <input id="r" placeholder="customer's reason" size="24"><br><div id="cl"></div>
+Visa submitted? <select id="v"><option value="">unknown</option><option value="yes">yes</option><option value="no">no</option></select> Insurance issued? <select id="n"><option value="">unknown</option><option value="yes">yes</option><option value="no">no</option></select> <button onclick="calc()">Calculate</button></details><div id="o"></div><details><summary>Assumptions in force (config.json)</summary><pre id="cfg" class="mut"></pre></details></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=x=>'Rs '+Math.round(x).toLocaleString('en-IN');let D=[];
+fetch('/api/results').then(r=>r.json()).then(d=>{D=d;l.innerHTML=d.map((x,i)=>`<div class="i" onclick="show(${i})"><b>${esc(x.request_id)}</b> ${esc(x.booking)}<br><span class="mut">${esc(x.cancel.slice(0,22))} · ${esc(x.reason.slice(0,34))}</span>${x.goodwill?' <b>★</b>':''}</div>`).join('')});
+fetch('/api/config').then(r=>r.json()).then(d=>cfg.textContent=JSON.stringify(d,null,1));
+let BKS={};fetch('/api/bookings').then(r=>r.json()).then(d=>{BKS=d;b.innerHTML=Object.keys(d).map(k=>`<option>${esc(k)}</option>`).join('');comps()});
+function comps(){cl.innerHTML='<label><input type="checkbox" onchange="document.querySelectorAll(\'.cb\').forEach(e=>e.checked=this.checked)"> <b>All</b></label><br>'+BKS[b.value].map(s=>{const i=s.split(' ')[0];return `<label style="display:block"><input type="checkbox" class="cb" value="${esc(i)}"> ${esc(s)}</label>`}).join('')}
+function show(i){document.querySelectorAll('.i').forEach((e,j)=>e.classList.toggle('on',i==j));render(D[i])}
+async function calc(){const ids=[...document.querySelectorAll('.cb:checked')].map(e=>e.value);if(!ids.length)return o.innerHTML='<p class="bad">Select at least one component.</p>';if(!t.value)return o.innerHTML='<p class="bad">Enter the request time.</p>';
+ const q=new URLSearchParams({booking:b.value,cancel:ids.join(','),at:t.value,reason:r.value,visa:v.value,ins:n.value});const x=await (await fetch('/api/calc?'+q)).json();
+ if(x.error)return o.innerHTML='<p class="bad">'+esc(x.error)+'</p>';render(x)}
+function render(x){x=JSON.parse(JSON.stringify(x),(k,v)=>typeof v==='string'?esc(v):v);const net=x.refund?`<span class="big">${R(x.refund)}</span> refund`:x.customer_owes?`<span class="big bad">Customer owes ${R(x.customer_owes)}</span>`:`<span class="big">Rs 0</span> refund`;
+o.innerHTML=`<h3>${x.request_id||'New case'} · ${x.booking} · ${x.destination}</h3><p>${net}<br>Offer the credit note too: <b>${R(x.credit_note_option)}</b> (PYT fee waived${x.credit_advantage>0?`, Rs ${x.credit_advantage.toLocaleString('en-IN')} more`:''}). Valid 12 months.</p>
+${x.can_process===false?'<div class="f"><b>Do not process yet.</b> Clear the review items below first.</div>':''}
+${x.goodwill_options?`<div class="f">★ Reason looks genuine. Suggest the team lead reviews it with proof. Refund if PYT fee waived: <b>${R(x.goodwill_options.refund_if_pyt_fee_waived)}</b>. If all supplier charges absorbed: <b>${R(x.goodwill_options.refund_if_all_charges_absorbed)}</b>. Not applied automatically.</div>`:''}
+${(x.review||[]).map(f=>`<div class="f">Needs review: ${f}</div>`).join('')}
+${x.flags.map(f=>`<div class="f">${f}</div>`).join('')}
+<table><tr><th>Component</th><th>Service (local)</th><th class="n">Sell</th><th class="n">Charge</th><th>Why</th></tr>${x.rows.map(r=>`<tr><td>${r.id.slice(-3)} ${r.type}<br><span class="mut">${r.supplier}</span></td><td>${r.service}<br><span class="mut">${r.hours_before}h before</span></td><td class="n">${R(r.sell)}</td><td class="n">${R(r.charge)}</td><td>${r.note}${r.fx?`<br><span class="mut">${r.fx.fee} x ${r.fx.count} per ${r.fx.per}, ${r.fx.source} rate ${r.fx.rate} (${r.fx.used_date})</span>`:''}</td></tr>`).join('')}</table>
+<table><tr><td>Value of cancelled services</td><td class="n">${R(x.value)}</td></tr><tr><td>Paid toward these services (of ${R(x.paid)} paid on ${R(x.total)})</td><td class="n">${R(x.allocated_paid)}</td></tr><tr><td>− Supplier charges</td><td class="n">${R(x.supplier_charges)}</td></tr><tr><td>− PYT fee</td><td class="n">${R(x.pyt_fee)}</td></tr>${x.customer_owes?`<tr><td><b>Customer owes</b> (charges and fee above what was paid for these services)</td><td class="n">${R(x.customer_owes)}</td></tr>`:''}<tr><td class="mut">Still unpaid on the booking, separate from this cancellation</td><td class="n mut">${R(x.outstanding_booking_balance)}</td></tr></table>
+${x.customer_message?`<div class="f"><b>Customer wording</b><br>${x.customer_message}</div>`:''}`}
+</script></body></html>
