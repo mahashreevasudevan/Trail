@@ -1,0 +1,15 @@
+{
+  "charge_basis": "sell",
+  "fx_date": "request",
+  "fee_when_fully_charged": "cap",
+  "fee_slabs": "flat",
+  "slab_boundary": "lower",
+  "shortfall": "collect",
+  "goodwill": "suggest",
+  "sup403": "nonrefundable",
+  "shortfall_decision": "pending",
+  "allocation": "pro_rata",
+  "fee_cap_basis": "sell_remaining",
+  "sup109_window": "respect",
+  "visa_insurance_unknown": "assume_charged"
+}
